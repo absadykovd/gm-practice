@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You Are a Generative Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#001C46; --navy-2:#062a5e; --navy-3:#0c3a7a;
+  --blue:#1385E5; --blue-soft:#5fb0f5; --ice:#d9ecfd;
+  --text:#f4f8ff; --muted:#9db6d8; --line:rgba(157,182,216,.22);
+  --warn:#ffb547;
+  --h:"Space Grotesk",system-ui,sans-serif; --b:"Inter",system-ui,sans-serif; --m:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--navy);color:var(--text);font-family:var(--b);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.deck{position:fixed;inset:0;display:flex;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.slide{flex:0 0 100vw;height:100%;padding:clamp(20px,5vw,72px) clamp(16px,6vw,96px) clamp(64px,8vh,96px);display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.4vh,28px);overflow-y:auto;position:relative}
+.slide::before{content:"";position:absolute;inset:0;background:radial-gradient(1200px 600px at 85% -10%,rgba(19,133,229,.22),transparent 60%);pointer-events:none}
+.slide>*{position:relative;max-width:1100px}
+.kicker{font-family:var(--m);font-size:clamp(11px,1.3vw,14px);letter-spacing:.14em;text-transform:uppercase;color:var(--blue-soft)}
+h1{font-family:var(--h);font-weight:700;font-size:clamp(38px,7.4vw,104px);line-height:.98;letter-spacing:-.02em}
+h2{font-family:var(--h);font-weight:700;font-size:clamp(28px,4.6vw,60px);line-height:1.05;letter-spacing:-.015em}
+h3{font-family:var(--h);font-weight:500;font-size:clamp(18px,2.1vw,26px);line-height:1.2}
+p,li{font-size:clamp(16px,1.9vw,23px);line-height:1.45;color:var(--ice)}
+.muted{color:var(--muted)}
+.accent{color:var(--blue-soft)}
+em{font-style:normal;color:var(--blue-soft)}
+.big{font-family:var(--h);font-weight:700;font-size:clamp(44px,8vw,112px);line-height:1;color:var(--text)}
+.grid{display:grid;gap:clamp(10px,1.6vw,20px);width:100%}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:14px;padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px}
+.card .n{font-family:var(--m);font-size:13px;color:var(--blue-soft)}
+.card p{font-size:clamp(14px,1.5vw,18px)}
+.stat .big{font-size:clamp(40px,6vw,84px)}
+.stat p{font-size:clamp(14px,1.5vw,18px)}
+.pill{display:inline-block;font-family:var(--m);font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tier{font-family:var(--m);font-weight:600;font-size:13px;letter-spacing:.08em}
+.bronze{color:#e0a272}.silver{color:#cfd8e3}.gold{color:#ffcf4a}
+table{border-collapse:collapse;width:100%;font-size:clamp(13px,1.6vw,19px)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ice)}
+th{font-family:var(--m);font-weight:400;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font-family:var(--h);font-weight:500;color:var(--text);white-space:nowrap}
+.tablewrap{width:100%;overflow-x:auto}
+code,.code{font-family:var(--m);font-size:clamp(13px,1.5vw,17px);color:var(--ice)}
+.code{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-x:auto}
+.f{opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s}
+.f.on{opacity:1;transform:none}
+.q{border-left:3px solid var(--blue);padding-left:16px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow .card{flex:1 1 150px;min-width:140px}
+.arrow{color:var(--blue-soft);font-family:var(--m)}
+canvas{display:block;width:100%;border-radius:14px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(16px,4vw,48px);align-items:center;max-width:1200px!important;width:100%}
+.hero canvas{aspect-ratio:4/3;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{font:600 13px var(--m);color:var(--ice);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.media{height:clamp(110px,26vh,300px);border:1.5px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--muted);font-family:var(--m);font-size:14px;text-align:center;padding:16px;width:100%}
+svg text{font-family:var(--m)}
+.pipe{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:clamp(8px,1.2vw,16px);width:100%;max-width:1200px!important}
+.pipe figure{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pipe .shots{display:flex;flex-direction:column;gap:6px;height:clamp(180px,42vh,440px);background:#d9dade;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.pipe .shots img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;display:block}
+.pipe figcaption{font-size:clamp(12px,1.2vw,15px);color:var(--ice);line-height:1.35}
+.pipe figcaption .n{display:block;font-family:var(--m);font-size:11px;color:var(--blue-soft);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.videowrap{width:100%;max-width:1200px!important;display:flex;justify-content:center}
+.videowrap video{max-width:100%;max-height:68vh;border-radius:14px;border:1px solid var(--line);background:#000}
+/* chrome */
+.bar{position:fixed;left:0;right:0;bottom:0;height:clamp(48px,7vh,60px);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,32px);font-family:var(--m);font-size:12px;color:var(--muted);z-index:5;background:linear-gradient(0deg,var(--navy) 40%,transparent)}
+.bar .brand{display:flex;align-items:center;gap:10px;letter-spacing:.08em}
+.bar .dot{width:10px;height:10px;border-radius:2px;background:var(--blue)}
+.navbtns{display:flex;gap:6px}
+.navbtns button{width:38px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ice);font-size:16px;cursor:pointer}
+.live{font:600 11px var(--m);letter-spacing:.06em;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.live[data-state=on]{color:#fff;background:var(--blue);border-color:var(--blue)}
+.live:disabled{cursor:default}
+.progress{position:fixed;left:0;top:0;height:3px;background:var(--blue);transition:width .4s;z-index:6}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .slide{justify-content:flex-start;padding-top:28px}
+  .bar .brand span.long{display:none}
+  .arrow{display:none}
+  .pipe{grid-template-columns:1fr 1fr}
+  .pipe figure:first-child{grid-column:1/-1}
+  .pipe .shots{height:clamp(160px,30vh,260px)}
+  .pipe figure:first-child .shots{flex-direction:row}
+  .f{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){.deck,.f{transition:none}}
+@media print{
+  html,body{overflow:visible;height:auto}
+  .deck{position:static;display:block;transform:none!important}
+  .slide{width:100%;height:auto;min-height:100vh;page-break-after:always;overflow:visible}
+  .f{opacity:1;transform:none}.bar,.progress{display:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="hero">
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div class="kicker">Generative Models · Practice · Week 1</div>
+      <h1>You are a generative model.</h1>
+      <p class="muted">Noise in. Data out. That's the whole course, and you've been doing it your whole life.</p>
+    </div>
+    <canvas id="hero" width="800" height="600" aria-label="Animation: random noise flowing into the shape of two moons and back"></canvas>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Try this</div>
+  <h2>Close your eyes.<br>Picture a cat that doesn't exist.</h2>
+  <p class="f">Its fur, its eyes, the way it sits. Nobody has ever seen <em>that</em> cat.</p>
+  <h2 class="f accent">Where did it come from?</h2>
+  <p class="f">You just <em>sampled</em> from a model your brain built out of every cat you've ever seen.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">The hardware</div>
+  <h2>One human brain</h2>
+  <div class="grid g3">
+    <div class="card stat"><div class="big">86 B</div><p>neurons</p></div>
+    <div class="card stat f"><div class="big">10<sup>14–15</sup></div><p>synapses, so "~200 trillion parameters" is in range. The error bars are huge.</p></div>
+    <div class="card stat f"><div class="big">~20 W</div><p>power. A dim light bulb.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Scale it up</div>
+  <h2>× 8 billion people</h2>
+  <div class="grid g2">
+    <div class="card"><div class="big">≈ 160 GW</div><p>of generative modelling running non-stop: imagining, predicting, dreaming. It built the world you live in.</p></div>
+    <div class="card f"><div class="big">~100 MW</div><p>Order of magnitude for a frontier AI training cluster. One accelerator alone draws hundreds of watts, more than ten brains.</p></div>
+  </div>
+  <p class="f q"><strong>Discuss:</strong> who is more efficient? At <em>what</em>, exactly?</p>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Stress-test the analogy</div>
+  <h2>Is a synapse a parameter?</h2>
+  <div class="grid g3">
+    <div class="card f"><div class="n">01</div><h3>Parameters</h3><p>A synapse has state, timing, chemistry, and it changes while you use it. A weight is one number.</p></div>
+    <div class="card f"><div class="n">02</div><h3>Training data</h3><p>A lifetime of senses, ~10<sup>9</sup> seconds of video, audio, touch. Plus evolution's pre-training.</p></div>
+    <div class="card f"><div class="n">03</div><h3>Objective</h3><p>What loss does a brain minimise? Prediction error? Surprise? Survival?</p></div>
+  </div>
+  <p class="f muted">Analogies are tools, not truths. Part of this course is learning to break them.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">The serious version</div>
+  <h2>Perception is inference.</h2>
+  <p>Helmholtz (1860s): we don't see the world, we <em>infer</em> it. Modern neuroscience calls it <em>predictive processing</em>.</p>
+  <div class="grid g3">
+    <div class="card f"><div class="n">↓ top-down</div><h3>Prediction</h3><p>Your brain's model generates what the senses <em>should</em> report.</p></div>
+    <div class="card f"><div class="n">↑ bottom-up</div><h3>Error</h3><p>Senses send back only the surprise: what the model got wrong.</p></div>
+    <div class="card f"><div class="n">senses off</div><h3>Dreaming</h3><p>The generator keeps running with no input. That's sampling.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">1995</div>
+  <h2>The Helmholtz machine</h2>
+  <div class="hero" style="grid-template-columns:1fr 1fr">
+    <svg viewBox="0 0 400 300" role="img" aria-label="Diagram: data at the bottom, latent causes at the top; recognition network arrow goes up, generative network arrow goes down">
+      <rect x="110" y="20" width="180" height="56" rx="10" fill="rgba(19,133,229,.15)" stroke="#1385E5"/>
+      <text x="200" y="53" fill="#f4f8ff" font-size="15" text-anchor="middle">latent causes z</text>
+      <rect x="110" y="224" width="180" height="56" rx="10" fill="rgba(255,255,255,.04)" stroke="rgba(157,182,216,.5)"/>
+      <text x="200" y="257" fill="#f4f8ff" font-size="15" text-anchor="middle">data x</text>
+      <path d="M150 220 V82" stroke="#5fb0f5" stroke-width="3" marker-end="url(#a)"/>
+      <path d="M250 82 V220" stroke="#ffb547" stroke-width="3" marker-end="url(#b)"/>
+      <text x="140" y="155" fill="#5fb0f5" font-size="13" text-anchor="end">recognise</text>
+      <text x="140" y="172" fill="#9db6d8" font-size="11" text-anchor="end">q(z | x)</text>
+      <text x="262" y="155" fill="#ffb547" font-size="13">generate</text>
+      <text x="262" y="172" fill="#9db6d8" font-size="11">p(x | z)</text>
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5fb0f5"/></marker>
+        <marker id="b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb547"/></marker>
+      </defs>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <p>Dayan, Hinton, Neal, Zemel. Two networks teaching each other with the <em>wake-sleep</em> algorithm:</p>
+      <p class="f"><strong>Wake:</strong> look at real data, recognise causes, train the generator.</p>
+      <p class="f"><strong>Sleep:</strong> dream up samples, train the recogniser on your own dreams.</p>
+      <p class="f q">Its direct descendant is the <em>VAE</em>, which is next week.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">The spine of this course</div>
+  <h2>Every generative model makes four choices</h2>
+  <div class="grid g4">
+    <div class="card f"><div class="n">01</div><h3>How noise becomes data</h3><p>One shot · step by step (token after token) · iterative refinement</p></div>
+    <div class="card f"><div class="n">02</div><h3>What tells it it's wrong</h3><p>Likelihood · an adversary · a denoising target</p></div>
+    <div class="card f"><div class="n">03</div><h3>Which space it lives in</h3><p>Raw pixels / audio · continuous latents · discrete tokens</p></div>
+    <div class="card f"><div class="n">04</div><h3>How you steer it</h3><p>Conditioning (prompts, labels) · sampling knobs (temperature, guidance)</p></div>
+  </div>
+  <p class="f muted">Plus two things that cut across all four: the network architecture, and how you evaluate (the genuinely hard part).</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Every model is a coordinate</div>
+  <h2>Same four choices, different answers</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Model</th><th>Noise → data</th><th>Signal</th><th>Space</th><th>Steering</th></tr>
+    <tr class="f"><td>GPT / LLMs</td><td>token by token</td><td>likelihood</td><td>text tokens</td><td>prompt, temperature</td></tr>
+    <tr class="f"><td>Stable Diffusion</td><td>iterative denoising</td><td>denoising</td><td>VAE latent</td><td>text, guidance</td></tr>
+    <tr class="f"><td>Music LMs</td><td>token by token</td><td>likelihood</td><td>audio-codec tokens</td><td>text, melody</td></tr>
+    <tr class="f"><td>GANs (today)</td><td>one shot</td><td>adversary</td><td>pixels / latents</td><td>labels</td></tr>
+  </table>
+  </div>
+  <p class="f muted">GANs didn't die. They moved <em>inside</em> other systems: adversarial losses train the encoders that diffusion and audio models depend on.</p>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">This week</div>
+  <h2>Start with the simplest coordinates</h2>
+  <div class="hero">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <p>Fit a model to 2D points, then sample new ones. In 2D you can <em>see</em> the whole distribution.</p>
+      <div class="toggle" role="group" aria-label="Choose what to sample">
+        <button data-mode="data" aria-pressed="true">real data</button>
+        <button data-mode="gauss" aria-pressed="false">one Gaussian</button>
+        <button data-mode="grid" aria-pressed="false">8×8 tokens</button>
+      </div>
+      <p class="muted" id="toyCaption">Real data: two moons.</p>
+    </div>
+    <canvas id="toy" width="800" height="600" aria-label="Scatter plot of samples from the selected model"></canvas>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Your task · three tiers</div>
+  <h2>Noise → data, three ways</h2>
+  <div class="grid g3">
+    <div class="card"><span class="tier bronze">BRONZE · 4 pts</span><h3>One Gaussian</h3><p>fit, sample, log-density. numpy only.</p></div>
+    <div class="card"><span class="tier silver">SILVER · 6 pts</span><h3>Mixture of Gaussians</h3><p>Must pass on <em>hidden datasets</em>. How many components for data you've never seen?</p></div>
+    <div class="card"><span class="tier gold">GOLD · 8 pts</span><h3>A two-token GPT</h3><p>Each point = two tokens. A neural net predicts token 2 from token 1. Its density must integrate to 1.</p></div>
+  </div>
+  <p class="muted">Graded automatically on every push. You see your tier instantly. Improve until you're happy.</p>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Before the demo · vote</div>
+  <h2>The Memorizer</h2>
+  <div class="code">class Memorizer:
+    def fit(self, X):  self.X = X                   # remember everything
+    def sample(self, n): return random_rows(self.X, n)  # replay it</div>
+  <p class="q">A detective tries to tell its samples from real data. <strong>Will it pass the grader?</strong> Hands up: yes / no.</p>
+  <p class="f accent">Live run →  the detective can't tell. It still fails. Why?</p>
+  <p class="f muted">Hint: you've heard this argument before, in lawsuits about AI and copyright.</p>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Prediction cards · paper · no devices</div>
+  <h2>Commit before you compute</h2>
+  <div class="grid g2">
+    <div class="card"><div class="n">01</div><p>Fit <em>one</em> Gaussian to the two moons. Sketch its samples.</p></div>
+    <div class="card"><div class="n">02</div><p>A mixture of K Gaussians on 8 blobs in a circle. Sketch K = 3, K = 8, K = 50.</p></div>
+    <div class="card"><div class="n">03</div><p>Two-token GPT with 4 bins vs 256 bins, on 2,000 points. Which underfits? Which overfits? What do samples look like?</p></div>
+    <div class="card"><div class="n">04</div><p>Your own question: what do you expect to go wrong this week?</p></div>
+  </div>
+  <p class="muted">Graded for honesty, not correctness. You'll get them back next week.</p>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">How this course works</div>
+  <h2>One loop, every week</h2>
+  <div class="flow">
+    <div class="card"><div class="n">2h · stage</div><h3>Defend</h3><p>last week's work</p></div><span class="arrow">→</span>
+    <div class="card"><div class="n">2h · stage</div><h3>Pitch</h3><p>new idea, 15 min</p></div><span class="arrow">→</span>
+    <div class="card"><div class="n">2h · stage</div><h3>Assign</h3><p>new task, tiers</p></div><span class="arrow">→</span>
+    <div class="card"><div class="n">1h · studio</div><h3>Drill + help</h3><p>no new content</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card f"><h3>Agents: expected</h3><p>Use any AI tool. Who typed the code doesn't matter.</p></div>
+    <div class="card f"><h3>Spot checks</h3><p>Random, 5 min, no agent. Can't explain it → that week × 0. Partly → × 0.5.</p></div>
+    <div class="card f"><h3>Machines grade, humans defend</h3><p>Autograder for the work. You, live, for the understanding.</p></div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Where this goes</div>
+  <h2>A person + agents, two days</h2>
+  <div class="pipe">
+    <figure class="f">
+      <div class="shots"><img src="media/concept-a.webp" alt="Concept art: mech from two three-quarter angles"><img src="media/concept-b.webp" alt="Concept art: mech front views"></div>
+      <figcaption><span class="n">01 · concept</span>Reference views from an image model</figcaption>
+    </figure>
+    <figure class="f">
+      <div class="shots"><img src="media/v1-blockout.png" alt="V1: clean blockout model of the mech in Blender"></div>
+      <figcaption><span class="n">02 · V1</span>Blockout in Blender, agent over MCP</figcaption>
+    </figure>
+    <figure class="f">
+      <div class="shots"><img src="media/v2-detail.webp" alt="V2: detailed mech model with panels, vents and mechanical joints"></div>
+      <figcaption><span class="n">03 · V2</span>Detail pass: panels, joints, vents</figcaption>
+    </figure>
+    <figure class="f">
+      <div class="shots"><img src="media/lit-render.webp" alt="Lit render of the mech in a fighting pose"></div>
+      <figcaption><span class="n">04 · lit</span>Rigged, posed, lit, rendered</figcaption>
+    </figure>
+  </div>
+  <p class="f muted">Then: 1.5 M → 36 K triangles, baked textures, into Unity, tuned until it <em>feels</em> right.</p>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">05 · in motion</div>
+  <div class="videowrap">
+    <video id="mechVideo" src="media/mech-crush.mp4" muted loop playsinline preload="metadata" controls aria-label="The finished mech, rigged and animated, leaping onto a red car and crushing it"></video>
+  </div>
+  <p class="muted">Concept to animated character. One person, a handful of models, an agent driving the tools.</p>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">The final project</div>
+  <h2>Studios: pick what you want to generate</h2>
+  <div class="grid g3">
+    <div class="card f"><h3>Images & sprites</h3><p>characters, tiles, textures</p></div>
+    <div class="card f"><h3>Animation & video</h3><p>sprite sheets are tiny videos</p></div>
+    <div class="card f"><h3>Music & sound</h3><p>MIDI first, audio later</p></div>
+    <div class="card f"><h3>Text & narrative</h3><p>lore, dialogue, quests</p></div>
+    <div class="card f"><h3>3D</h3><p>voxels, point clouds, meshes</p></div>
+    <div class="card f"><h3>…or all of them</h3><p>a game uses every modality</p></div>
+  </div>
+  <p class="f muted">One rule: frontier models for leverage, <em>your own trained model</em> for understanding. Every project ships at least one.</p>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Due · start of next week's 2h practice</div>
+  <h2>This week</h2>
+  <div class="code">pip install -r requirements.txt
+python grader.py models.Memorizer      # predict first, then run
+python grader.py models.Gaussian --plot</div>
+  <div class="grid g2">
+    <div class="card"><h3>Code + plots</h3><p>models.py, grader plots, NOTES.md (1 page: predictions vs. results, one thing your agent got wrong)</p></div>
+    <div class="card"><h3>Dataset scout</h3><p>Pick a studio modality. Find or make ≥ 200 items with a license you can name. Open a PR to the cohort Commons.</p></div>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <h1>Picture something that doesn't exist yet.</h1>
+  <h2 class="f accent">Then build the model that samples it.</h2>
+</section>
+
+</main>
+
+<nav class="bar" aria-label="Slide navigation">
+  <div class="brand"><span class="dot"></span><span>GM&nbsp;·&nbsp;W1</span><span class="long">&nbsp;·&nbsp;You are a generative model</span></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button id="live" class="live" hidden aria-live="polite"></button>
+    <span id="count">1 / 19</span>
+    <div class="navbtns"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
+  </div>
+</nav>
+
+<script>
+(() => {
+  const deck = document.getElementById('deck');
+  const slides = [...deck.children];
+  const N = slides.length;
+  let i = 0, step = 0;
+  // On phones (students following along) there are no step-by-step reveals: one swipe = one slide.
+  const phone = matchMedia('(max-width: 760px)');
+  const frags = s => phone.matches ? [] : [...slides[s].querySelectorAll('.f')];
+
+  function render() {
+    deck.style.transform = `translateX(${-i * 100}vw)`;
+    slides.forEach((s, k) => { s.setAttribute('aria-hidden', k !== i); s.inert = k !== i; });
+    frags(i).forEach((f, k) => f.classList.toggle('on', k < step));
+    document.getElementById('count').textContent = `${i + 1} / ${N}`;
+    document.getElementById('progress').style.width = `${(i + 1) / N * 100}%`;
+    try { history.replaceState(null, '', `#${i + 1}`); } catch (e) {}
+    // Play the mech video only while its slide is on screen.
+    const v = document.getElementById('mechVideo');
+    if (v) { if (slides[i].contains(v)) v.play().catch(() => {}); else v.pause(); }
+  }
+  function go(n, showAll) { i = Math.max(0, Math.min(N - 1, n)); step = showAll ? frags(i).length : 0; render(); }
+  function next() { if (step < frags(i).length) { step++; render(); } else if (i < N - 1) go(i + 1); }
+  function prev() { if (step > 0) { step--; render(); } else if (i > 0) go(i - 1, true); }
+
+  // ---------- live sync via ntfy.sh ----------
+  // Presenter: open with ?present   (optionally &room=<name> to use a fresh topic for a lecture)
+  // Students:  open the plain URL (same &room=<name> if you used one). They follow until they navigate themselves.
+  // Only slide changes are sent (not step-by-step reveals): ~20 messages per lecture, well under ntfy's free limits.
+  const params = new URLSearchParams(location.search);
+  const presenter = params.has('present');
+  const TOPIC = 'aitu-gm-w1-' + (params.get('room') || 'q7x2kf9m4t');
+  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
+  const badge = document.getElementById('live');
+  let live = !presenter, remote = null, connected = false, sendTimer = null, lastSent = -1;
+
+  function updateBadge() {
+    badge.hidden = false;
+    if (presenter) { badge.textContent = connected ? '● presenting' : '○ presenting (offline)'; badge.dataset.state = connected ? 'on' : 'off'; badge.disabled = true; return; }
+    if (!connected) { badge.hidden = true; return; }
+    badge.textContent = live ? '● live' : '○ rejoin live';
+    badge.dataset.state = live ? 'on' : 'off';
+  }
+  function publish() {
+    if (!presenter || i === lastSent) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => {  // debounce: fast clicking sends only the slide you stop on
+      lastSent = i;
+      fetch(NTFY, { method: 'POST', body: String(i + 1) }).then(() => { connected = true; updateBadge(); }).catch(() => { connected = false; updateBadge(); });
+    }, 350);
+  }
+  function followRemote() { if (live && remote !== null && remote !== i) go(remote, true); }
+  const user = fn => (...a) => { if (!presenter && live) { live = false; updateBadge(); } fn(...a); if (presenter) publish(); };
+  const uNext = user(next), uPrev = user(prev);
+
+  if (!presenter && 'EventSource' in window) {
+    const es = new EventSource(NTFY + '/sse?since=latest');
+    es.onopen = () => { connected = true; updateBadge(); };
+    es.onerror = () => { connected = false; updateBadge(); };
+    es.onmessage = e => {
+      try {
+        const m = JSON.parse(e.data);
+        const n = parseInt(m.message, 10);
+        if (m.event === 'message' && n >= 1 && n <= N) { remote = n - 1; connected = true; updateBadge(); followRemote(); }
+      } catch (err) {}
+    };
+  }
+  badge.onclick = () => { if (presenter) return; live = true; updateBadge(); followRemote(); };
+
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); uNext(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); uPrev(); }
+    else if (e.key === 'Home') user(() => go(0))(); else if (e.key === 'End') user(() => go(N - 1, true))();
+  });
+  document.getElementById('next').onclick = uNext;
+  document.getElementById('prev').onclick = uPrev;
+  let x0 = null, y0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) (dx < 0 ? uNext : uPrev)();
+    x0 = null;
+  });
+  addEventListener('resize', render);
+  const h = parseInt(location.hash.slice(1), 10);
+  // Phones joining mid-talk see every fragment of the slide they land on.
+  go(isNaN(h) ? 0 : h - 1, !isNaN(h));
+  updateBadge();
+  if (presenter) publish();
+
+  // ---------- toy data ----------
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  function moons(n) {
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const t = rnd() * Math.PI, up = rnd() < .5;
+      const x = up ? Math.cos(t) : 1 - Math.cos(t), y = up ? Math.sin(t) : .5 - Math.sin(t);
+      out.push([x * 2 - 1 + gauss() * .1, y * 2 - .25 + gauss() * .1]);
+    }
+    return out;
+  }
+  const css = getComputedStyle(document.documentElement);
+  const BLUE = css.getPropertyValue('--blue').trim(), SOFT = css.getPropertyValue('--blue-soft').trim(), WARN = css.getPropertyValue('--warn').trim();
+  function draw(ctx, pts, color, r = 2.2, alpha = .7) {
+    const W = ctx.canvas.width, H = ctx.canvas.height, s = W / 8.4;
+    ctx.fillStyle = color; ctx.globalAlpha = alpha;
+    for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(W / 2 + (x - .3) * s, H / 2 - (y - .25) * s, r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+
+  // hero: noise <-> data
+  const hero = document.getElementById('hero').getContext('2d');
+  const target = moons(900), noise = target.map(() => [gauss() * 1.4 + .3, gauss() * 1.4 + .25]);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function frame(ts) {
+    const period = 7000, u = (ts % period) / period;
+    const t = reduce ? 1 : ease(u < .1 ? 0 : u < .45 ? (u - .1) / .35 : u < .7 ? 1 : u < .95 ? 1 - (u - .7) / .25 : 0);
+    hero.clearRect(0, 0, 800, 600);
+    draw(hero, target.map((p, k) => [noise[k][0] + (p[0] - noise[k][0]) * t, noise[k][1] + (p[1] - noise[k][1]) * t]), t > .98 ? SOFT : BLUE, 2.4, .8);
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // toy toggle
+  const toy = document.getElementById('toy').getContext('2d');
+  const data = moons(1200);
+  const mx = data.reduce((a, p) => a + p[0], 0) / data.length, my = data.reduce((a, p) => a + p[1], 0) / data.length;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const [x, y] of data) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+  sxx /= data.length; syy /= data.length; sxy /= data.length;
+  const l11 = Math.sqrt(sxx), l21 = sxy / l11, l22 = Math.sqrt(syy - l21 * l21);
+  const gaussSamples = data.map(() => { const a = gauss(), b = gauss(); return [mx + l11 * a, my + l21 * a + l22 * b]; });
+  // 8x8 "tokens": empirical cell frequencies, uniform inside each cell
+  const B = 8, lo = [-3.4, -2], w = [7.4 / B, 4.6 / B], counts = new Array(B * B).fill(0);
+  for (const [x, y] of data) { const cx = Math.min(B - 1, Math.max(0, Math.floor((x - lo[0]) / w[0]))), cy = Math.min(B - 1, Math.max(0, Math.floor((y - lo[1]) / w[1]))); counts[cx * B + cy]++; }
+  const cdf = []; counts.reduce((a, c, k) => (cdf[k] = a + c), 0);
+  const gridSamples = data.map(() => { const r = rnd() * data.length; const k = cdf.findIndex(c => c > r); return [lo[0] + (Math.floor(k / B) + rnd()) * w[0], lo[1] + (k % B + rnd()) * w[1]]; });
+  const modes = {
+    data: [data, SOFT, 'Real data: two moons.'],
+    gauss: [gaussSamples, WARN, 'One Gaussian: right mean, right spread, mass in the gap where there is no data.'],
+    grid: [gridSamples, BLUE, '8×8 tokens: the right blocks, uniform inside each. A 2-token GPT with too few bins looks like this.'],
+  };
+  function showToy(m) {
+    toy.clearRect(0, 0, 800, 600);
+    if (m !== 'data') draw(toy, data, 'rgba(157,182,216,.35)', 1.6, 1);
+    draw(toy, modes[m][0], modes[m][1], 2.2, .75);
+    document.getElementById('toyCaption').textContent = modes[m][2];
+    document.querySelectorAll('.toggle button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  }
+  document.querySelectorAll('.toggle button').forEach(b => b.onclick = () => showToy(b.dataset.mode));
+  showToy('data');
+})();
+</script>
+</body>
+</html>
