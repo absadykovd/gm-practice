@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 1 Assignment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f9fd; --panel:#ffffff; --text:#0b1f3d; --muted:#51647f; --line:#dbe4f0;
+  --brand:#1385E5; --brand-ink:#0b5fa8; --navy:#001C46; --code:#eef3fa;
+  --bronze:#a8612c; --silver:#5f6b7a; --gold:#a77b00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#001C46; --panel:#062a5e; --text:#f4f8ff; --muted:#9db6d8; --line:rgba(157,182,216,.22);
+    --brand:#1385E5; --brand-ink:#5fb0f5; --code:rgba(0,0,0,.28);
+    --bronze:#e0a272; --silver:#cfd8e3; --gold:#ffcf4a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#001C46; --panel:#062a5e; --text:#f4f8ff; --muted:#9db6d8; --line:rgba(157,182,216,.22);
+  --brand:#1385E5; --brand-ink:#5fb0f5; --code:rgba(0,0,0,.28);
+  --bronze:#e0a272; --silver:#cfd8e3; --gold:#ffcf4a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:3px solid var(--brand);padding-bottom:16px;margin-bottom:8px}
+.kicker{font:600 12px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--brand-ink)}
+h1{font:700 clamp(30px,6vw,44px)/1.05 "Space Grotesk",sans-serif;margin:8px 0}
+h2{font:700 22px/1.2 "Space Grotesk",sans-serif;margin:36px 0 10px;display:flex;gap:10px;align-items:baseline}
+h2 .n{font:600 13px "JetBrains Mono",monospace;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px}
+p,li{margin:8px 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.meta span{font:500 13px Inter,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.note{border-left:4px solid var(--brand)}
+pre,code{font-family:"JetBrains Mono",monospace;font-size:14px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:10px 0}
+code{background:var(--code);border-radius:5px;padding:1px 5px}
+pre code{background:none;padding:0}
+a{color:var(--brand-ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tier{font:700 13px "JetBrains Mono",monospace;white-space:nowrap}
+.bronze{color:var(--bronze)}.silver{color:var(--silver)}.gold{color:var(--gold)}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.muted{color:var(--muted)}
+@media print{body{background:#fff;color:#000}.box{break-inside:avoid}a{color:#000}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Generative Models · Practice · Week 1</div>
+  <h1>Noise → Data</h1>
+  <div class="meta">
+    <span>Due: start of your next 2-hour practice</span>
+    <span>Up to 8 points</span>
+    <span>AI agents: expected</span>
+  </div>
+</header>
+
+<p>A generative model makes two promises: <code>fit(data)</code> and <code>sample(n)</code>. Some also make a third: <code>log_prob(x)</code>, <em>how likely is this point?</em> This week you build the simplest ones, in 2D, where you can see the whole distribution. Slides: <a href="./">week 1 deck</a>.</p>
+
+<h2><span class="n">1</span>Get the code</h2>
+<div class="two">
+  <div class="box">
+    <strong>With GitHub (recommended)</strong>
+    <ol>
+      <li>Open <a href="https://github.com/absadykovd/gm-w01-template">github.com/absadykovd/gm-w01-template</a></li>
+      <li><strong>Use this template → Create a new repository</strong>. Name it <code>gm-w01</code> and choose <strong>Public</strong>.</li>
+      <li>Clone your new repo to your laptop.</li>
+    </ol>
+  </div>
+  <div class="box">
+    <strong>No laptop setup? Use Google Colab</strong>
+    <pre><code>!git clone https://github.com/YOUR-NAME/gm-w01
+%cd gm-w01
+!pip install -q -r requirements.txt
+!python grader.py models.Memorizer</code></pre>
+    <span class="muted">Edit <code>models.py</code> in Colab's file panel.</span>
+  </div>
+</div>
+
+<h2><span class="n">2</span>Set up and make your first prediction</h2>
+<pre><code>pip install -r requirements.txt
+python grader.py models.Memorizer</code></pre>
+<div class="box note"><strong>Before you run it:</strong> write down whether the Memorizer will pass. Then run it, and explain the result in <code>NOTES.md</code>.</div>
+
+<h2><span class="n">3</span>Build the models in <code>models.py</code></h2>
+<table>
+  <tr><th>Tier</th><th>Task</th><th>Points</th></tr>
+  <tr><td class="tier bronze">BRONZE</td><td><code>Gaussian</code>: one multivariate Gaussian. fit, sample, log_prob. <strong>numpy only.</strong></td><td>4</td></tr>
+  <tr><td class="tier silver">SILVER</td><td><code>Mixture</code>: a mixture of Gaussians that also passes on <strong>datasets you will never see</strong>. How do you choose the number of components for data you've never seen?</td><td>6</td></tr>
+  <tr><td class="tier gold">GOLD</td><td><code>TwoTokenGPT</code>: a neural autoregressive model in PyTorch. A GPT whose "sentence" is two tokens long. Its <code>log_prob</code> must be a real density (the grader checks that it integrates to 1).</td><td>8</td></tr>
+</table>
+<p>Your score is your best tier. Check it anytime:</p>
+<pre><code>python grade_all.py                      # all three classes at once
+python grader.py models.Mixture --plot   # one class, with a picture</code></pre>
+
+<h2><span class="n">4</span>What the grader checks</h2>
+<ul>
+  <li><strong>detective</strong>: a nearest-neighbour classifier tries to tell your samples from real ones. 0.50 = it can't (perfect). Silver and gold need <strong>&lt; 0.62</strong> on every dataset.</li>
+  <li><strong>copy</strong>: the share of your samples that are near-copies of training points. Must be <strong>&lt; 0.10</strong>. (Now you know why the Memorizer fails.)</li>
+  <li><strong>integral</strong>: your density added up over the whole plane. Must be <strong>1 ± 0.05</strong>.</li>
+  <li><strong>time</strong>: <code>fit</code> gets 60 seconds per dataset.</li>
+</ul>
+<p class="muted">Your official grade uses the same checks on hidden datasets, on your last commit before the deadline. Changing <code>grader.py</code> in your repo changes nothing.</p>
+
+<h2><span class="n">5</span>Submit</h2>
+<div class="box">
+  <p>In your repo, before the deadline:</p>
+  <ol>
+    <li><code>models.py</code>: your classes</li>
+    <li><code>NOTES.md</code>, one page max. Your Memorizer prediction vs. result · how you chose K (silver) or the number of bins (gold), with evidence · one thing your AI agent got wrong, and how you noticed · your dataset scout (below)</li>
+    <li>The plot from <code>python grader.py models.&lt;YourBestClass&gt; --plot</code></li>
+  </ol>
+  <p><strong>Then submit your repo link on Moodle.</strong></p>
+</div>
+<div class="box">
+  <strong>Dataset scout (for your final-project studio)</strong>
+  <p>Pick a modality you'd like to generate: images and sprites, animation, music, text, or 3D. Find or make a tiny dataset (200+ items) with a license you can name (CC0 or self-made). Describe it in <code>NOTES.md</code>: source, license, size, format, and what's weird about it.</p>
+</div>
+
+<h2><span class="n">6</span>Next week: defense</h2>
+<p>About five students per group are picked <strong>at random</strong> for a 5-minute talk with no AI. You might be asked to:</p>
+<ul>
+  <li>predict what changes when a parameter changes, then run it;</li>
+  <li>explain any line of your <code>models.py</code>;</li>
+  <li>break your model on purpose and explain the symptom.</li>
+</ul>
+<div class="box note"><strong>The rule:</strong> use any AI tools you like. Who typed the code doesn't matter. If you can't explain it, that week's points × 0; if you partly can, × 0.5.</div>
+
+<h2>Hints <span class="muted" style="font:400 14px Inter">(only if stuck)</span></h2>
+<details><summary>Silver</summary><p>Look up BIC and AIC. Or hold out part of the training data and choose K by validation log-likelihood. It's the same idea as early stopping.</p></details>
+<details><summary>Gold</summary><p>The probability of a token is not a density. If a cell has width w₁ and height w₂ and you spread its probability evenly inside, what's the density at a point in it?</p></details>
+<details><summary>Gold, still bad?</summary><p>With 64 bins and 2,000 points, each column has about 30 points. A separate embedding per bin learns each column alone. What if the network saw the bin's <em>position</em> instead, so neighbouring bins can share information?</p></details>
+</main>
+</body>
+</html>
