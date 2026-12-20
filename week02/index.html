@@ -36,25 +36,30 @@ async function to(i,mode='play'){i=Math.max(0,Math.min(N,i));if(i===k&&mode!=='a
   const v=clip(i);await seek(v,mode==='end'?1e9:0);if(me!==wait)return
   if(mode==='end')show(v);else{v.play().catch(()=>{if(me===wait)seek(v,1e9).then(()=>me===wait&&show(v))});const on=()=>me===wait&&show(v);v.requestVideoFrameCallback?v.requestVideoFrameCallback(on):on()}
   clip(i+1);clip(i-1);for(const[j,q]of pool)if(Math.abs(j-i)>2){q.removeAttribute('src');q.load();q.remove();pool.delete(j)}}
-// ---- live: open with ?present and every page opened without it follows, through ntfy.sh (only the step number is sent).
-// &room=name on both links gives a separate channel. A student who clicks leaves the lecture; the badge brings them back.
-const par=new URLSearchParams(location.search),lead=!!TOPIC&&par.has('present'),follows=!!TOPIC&&!lead&&location.protocol!=='file:',URLN='https://ntfy.sh/'+encodeURIComponent(TOPIC+'-'+(par.get('room')||'main')),bd=$('#live')
-let live=follows,remote=-1,linked=false,es=null,sendT=0,esT=0
-function badge(){if(lead){bd.hidden=false;bd.disabled=true;bd.className=linked?'on quiet':'';bd.textContent=linked?'● presenting':'○ phones not connected'}else{bd.hidden=!follows||remote<0;bd.className=live?'on':'';bd.textContent=live?'● live':'○ rejoin live'}}
-function publish(wait=350){if(!lead)return;clearTimeout(sendT);sendT=setTimeout(async()=>{const n=k;let ok=false;try{ok=(await fetch(URLN,{method:'POST',body:String(n+1)})).ok}catch{}linked=ok;badge();if(!ok&&n===k)publish(5000)},wait)}
+// ---- live: the presenter opens this page anywhere, presses P and types the presenter code; every copy opened on the web follows.
+// Only the step number goes through the course's Firebase database. ?room=name on both links gives a separate channel. A student who clicks leaves the lecture; the badge brings them back.
+const par=new URLSearchParams(location.search),DB='https://gm-practice-df9a4-default-rtdb.europe-west1.firebasedatabase.app/rooms/'+(TOPIC.replace(/^aitu-gm-/,'')+'-'+(par.get('room')||'main')).replace(/[^\w-]/g,'').slice(0,40),bd=$('#live')
+let lead=false,bad=false,code='',follows=!!TOPIC&&location.protocol!=='file:',live=follows,remote=-1,linked=false,es=null,sendT=0,esT=0
+function badge(){if(lead||bad){bd.hidden=false;bd.disabled=true;bd.className=lead&&linked?'on quiet':'';bd.textContent=bad?'○ wrong code, press P':linked?'● presenting':'○ phones not connected'}else{bd.disabled=false;bd.hidden=!follows||remote<0;bd.className=live?'on':'';bd.textContent=live?'● live':'○ rejoin live'}}
+function stored(){try{return sessionStorage.getItem('gm-code')||''}catch{return''}}
+function present(){if(!TOPIC||lead)return;const c=stored()||(prompt('Presenter code')||'').trim();if(!c)return;code=c;bad=false;lead=true;follows=live=false;clearTimeout(esT);es?.close();badge();publish(0)}
+function publish(wait=350){if(!lead)return;clearTimeout(sendT);sendT=setTimeout(async()=>{const n=k;let st=0;try{st=(await fetch(DB+'.json',{method:'PUT',body:JSON.stringify({s:{n:n+1,t:Date.now()},k:code})})).status}catch{}
+  if(st===401||st===403){lead=false;bad=true;code='';try{sessionStorage.removeItem('gm-code')}catch{}badge();return}
+  linked=st===200;if(linked)try{sessionStorage.setItem('gm-code',code)}catch{}badge();if(!linked&&n===k)publish(5000)},wait)}
 function follow(first){if(live&&remote>=0&&remote!==k)to(remote,first||remote<k?'end':'play')}
 function leave(){if(live&&remote>=0){live=false;badge()}}
-function listen(){clearTimeout(esT);es?.close();es=new EventSource(URLN+'/sse?since=latest')
-  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}const n=+m.message;if(m.event!=='message'||!Number.isInteger(n)||n<1||n>N+1||Date.now()/1000-m.time>10800)return;const first=remote<0;remote=n-1;badge();follow(first)}
+function listen(){clearTimeout(esT);es?.close();es=new EventSource(DB+'/s.json')
+  const on=e=>{let m;try{m=JSON.parse(e.data)}catch{return}const d=m&&m.path==='/'?m.data:null,n=d&&+d.n;if(!follows||!Number.isInteger(n)||n<1||n>N+1||!(Date.now()-d.t<10800000))return;const first=remote<0;remote=n-1;badge();follow(first)}
+  es.addEventListener('put',on);es.addEventListener('patch',on)
   es.onerror=()=>{if(es.readyState===2){clearTimeout(esT);esT=setTimeout(listen,15000+Math.random()*15000)}}}
-bd.onclick=()=>{bd.blur();live=true;badge();follow(true)}
-if(follows){listen();addEventListener('visibilitychange',()=>{if(!document.hidden&&es.readyState!==1)listen()})}
-badge()
+bd.onclick=()=>{bd.blur();if(lead||bad)return;live=true;badge();follow(true)}
+if(follows){listen();addEventListener('visibilitychange',()=>{if(follows&&!document.hidden&&es.readyState!==1)listen()})}
+badge();if(TOPIC&&(par.has('present')||stored()))setTimeout(present,300)
 // next: if the clip still plays, jump to its end first, so no step is ever skipped by accident
 function next(){const v=pool.get(k);if(k<N&&v&&!v.paused&&!v.ended&&v.currentTime<v.duration-.15){v.pause();seek(v,1e9);return}to(k+1)}
 function back(){to(k-1,'end')}
 const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-function key(e){if(e.ctrlKey||e.altKey||e.metaKey)return;const c=e.key,sl=false
+function key(e){if(e.ctrlKey||e.altKey||e.metaKey)return;if((e.key==='p'||e.key==='P')&&!(e.target.tagName==='INPUT'&&e.target.type==='text')){present();return}const c=e.key,sl=false
   if(sl&&/^(Arrow|Home|End|Page)/.test(c))return;if((c===' '||c==='Enter')&&e.target.tagName==='BUTTON')return
   if(/^( |Arrow.*|Page.*|Enter|Backspace|Home|End|r)$/i.test(c))leave()
   if([' ','ArrowRight','ArrowDown','PageDown','Enter'].includes(c))next();else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(c))back();else if(c==='Home')to(0);else if(c==='End')to(N);else if(c==='r'||c==='R')k<N&&to(k,'again');else if(c==='f'||c==='F')full();else if(c==='n'||c==='N')openNotes();else return

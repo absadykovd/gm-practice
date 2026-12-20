@@ -408,51 +408,63 @@ python grader.py models.Gaussian --plot</div>
   function next() { if (step < frags(i).length) { step++; render(); } else if (i < N - 1) go(i + 1); }
   function prev() { if (step > 0) { step--; render(); } else if (i > 0) go(i - 1, true); }
 
-  // ---------- live sync via ntfy.sh ----------
-  // Presenter: open with ?present   (optionally &room=<name> to use a fresh topic for a lecture)
-  // Students:  open the plain URL (same &room=<name> if you used one). They follow until they navigate themselves.
-  // Only slide changes are sent (not step-by-step reveals): ~20 messages per lecture, well under ntfy's free limits.
+  // ---------- live sync ----------
+  // The presenter opens this page anywhere, presses P and types the presenter code; every copy opened on the web follows.
+  // Only the slide number goes through the course's Firebase database. ?room=<name> on both links gives a separate channel.
   const params = new URLSearchParams(location.search);
-  const presenter = params.has('present');
-  const TOPIC = 'aitu-gm-w1-' + (params.get('room') || 'q7x2kf9m4t');
-  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
+  const DB = 'https://gm-practice-df9a4-default-rtdb.europe-west1.firebasedatabase.app/rooms/' + ('w1-q7x2kf9m4t-' + (params.get('room') || 'main')).replace(/[^\w-]/g, '').slice(0, 40);
   const badge = document.getElementById('live');
-  let live = !presenter, remote = null, connected = false, sendTimer = null, lastSent = -1;
+  let presenter = false, bad = false, code = '', live = true, remote = null, connected = false, sendTimer = null, lastSent = -1, es = null;
+  const stored = () => { try { return sessionStorage.getItem('gm-code') || ''; } catch (e) { return ''; } };
 
   function updateBadge() {
     badge.hidden = false;
+    if (bad) { badge.textContent = '○ wrong code, press P'; badge.dataset.state = 'off'; badge.disabled = true; return; }
     if (presenter) { badge.textContent = connected ? '● presenting' : '○ presenting (offline)'; badge.dataset.state = connected ? 'on' : 'off'; badge.disabled = true; return; }
+    badge.disabled = false;
     if (!connected) { badge.hidden = true; return; }
     badge.textContent = live ? '● live' : '○ rejoin live';
     badge.dataset.state = live ? 'on' : 'off';
   }
+  function present() {
+    if (presenter) return;
+    const c = stored() || (prompt('Presenter code') || '').trim();
+    if (!c) return;
+    code = c; bad = false; presenter = true; live = false; connected = false; lastSent = -1;
+    if (es) { es.close(); es = null; }
+    updateBadge(); publish();
+  }
   function publish() {
     if (!presenter || i === lastSent) return;
     clearTimeout(sendTimer);
-    sendTimer = setTimeout(() => {  // debounce: fast clicking sends only the slide you stop on
-      lastSent = i;
-      fetch(NTFY, { method: 'POST', body: String(i + 1) }).then(() => { connected = true; updateBadge(); }).catch(() => { connected = false; updateBadge(); });
+    sendTimer = setTimeout(async () => {  // debounce: fast clicking sends only the slide you stop on
+      const n = i; lastSent = n; let st = 0;
+      try { st = (await fetch(DB + '.json', { method: 'PUT', body: JSON.stringify({ s: { n: n + 1, t: Date.now() }, k: code }) })).status; } catch (e) {}
+      if (st === 401 || st === 403) { presenter = false; bad = true; code = ''; try { sessionStorage.removeItem('gm-code'); } catch (e) {} updateBadge(); return; }
+      connected = st === 200;
+      if (connected) { try { sessionStorage.setItem('gm-code', code); } catch (e) {} }
+      else { lastSent = -1; if (n === i) setTimeout(publish, 5000); }
+      updateBadge();
     }, 350);
   }
   function followRemote() { if (live && remote !== null && remote !== i) go(remote, true); }
   const user = fn => (...a) => { if (!presenter && live) { live = false; updateBadge(); } fn(...a); if (presenter) publish(); };
   const uNext = user(next), uPrev = user(prev);
 
-  if (!presenter && 'EventSource' in window) {
-    const es = new EventSource(NTFY + '/sse?since=latest');
-    es.onopen = () => { connected = true; updateBadge(); };
-    es.onerror = () => { connected = false; updateBadge(); };
-    es.onmessage = e => {
-      try {
-        const m = JSON.parse(e.data);
-        const n = parseInt(m.message, 10);
-        if (m.event === 'message' && n >= 1 && n <= N) { remote = n - 1; connected = true; updateBadge(); followRemote(); }
-      } catch (err) {}
+  if ('EventSource' in window) {
+    es = new EventSource(DB + '/s.json');
+    const on = e => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      const d = m && m.path === '/' ? m.data : null, n = d ? parseInt(d.n, 10) : NaN;
+      if (!presenter && n >= 1 && n <= N && Date.now() - d.t < 10800000) { remote = n - 1; connected = true; updateBadge(); followRemote(); }
     };
+    es.addEventListener('put', on); es.addEventListener('patch', on);
+    es.onerror = () => { if (!presenter) { connected = false; updateBadge(); } };
   }
-  badge.onclick = () => { if (presenter) return; live = true; updateBadge(); followRemote(); };
+  badge.onclick = () => { if (presenter || bad) return; live = true; updateBadge(); followRemote(); };
 
   addEventListener('keydown', e => {
+    if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); present(); return; }
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); uNext(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); uPrev(); }
     else if (e.key === 'Home') user(() => go(0))(); else if (e.key === 'End') user(() => go(N - 1, true))();
@@ -472,7 +484,7 @@ python grader.py models.Gaussian --plot</div>
   // Phones joining mid-talk see every fragment of the slide they land on.
   go(isNaN(h) ? 0 : h - 1, !isNaN(h));
   updateBadge();
-  if (presenter) publish();
+  if (params.has('present') || stored()) setTimeout(present, 300);
 
   // ---------- toy data ----------
   let seed = 7;
